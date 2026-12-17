@@ -68,6 +68,7 @@ public class QuarkusGradleTestBase {
         final String quarkusVersion = getQuarkusVersion();
         props.setProperty("quarkusPlatformVersion", quarkusVersion);
         props.setProperty("quarkusPluginVersion", quarkusVersion);
+        props.putIfAbsent("org.gradle.jvmargs", "-Xmx1g -XX:MaxMetaspaceSize=512m");
         try (OutputStream os = new FileOutputStream(projectProps)) {
             props.store(os, "Quarkus Gradle TS");
         } catch (IOException e) {

@@ -10,8 +10,10 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.jboss.logging.Logger;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -39,7 +41,7 @@ public class DuplicatedContextTest {
             .withApplicationRoot((jar) -> jar
                     .addClasses(MyRoutes.class));
 
-    @Test
+    @RepeatedTest(25)
     public void testThatRoutesAreCalledOnDuplicatedContext() {
         // Creates a bunch of requests that will be executed concurrently.
         // So, we are sure that event loops are reused.
@@ -68,6 +70,8 @@ public class DuplicatedContextTest {
 
     @ApplicationScoped
     public static class MyRoutes {
+
+        private static final Logger LOG = Logger.getLogger(MyRoutes.class);
 
         @Inject
         Vertx vertx;
@@ -100,10 +104,19 @@ public class DuplicatedContextTest {
                     .compose(HttpClientResponse::body)
                     .map(Buffer::toString)
                     .onSuccess(msg -> {
-                        Assertions.assertEquals("hey!", msg);
-                        Assertions.assertEquals(id, ContextLocals.<String> get("key").orElseThrow());
-                        Assertions.assertSame(Vertx.currentContext(), context);
-                        ctx.response().end("OK-" + ContextLocals.get("key").orElseThrow());
+                        try {
+                            Assertions.assertEquals("hey!", msg);
+                            Assertions.assertEquals(id, ContextLocals.<String> get("key").orElseThrow());
+                            Assertions.assertSame(Vertx.currentContext(), context);
+                            ctx.response().end("OK-" + ContextLocals.get("key").orElseThrow());
+                        } catch (Throwable t) {
+                            LOG.errorf(t, "DIAG assertion failed for %s", id);
+                            ctx.fail(t);
+                        }
+                    })
+                    .onFailure(t -> {
+                        LOG.errorf(t, "DIAG inner request failed for %s", id);
+                        ctx.fail(t);
                     });
         }
 

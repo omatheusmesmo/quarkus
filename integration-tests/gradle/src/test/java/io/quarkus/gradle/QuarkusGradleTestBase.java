@@ -69,7 +69,7 @@ public class QuarkusGradleTestBase {
         props.setProperty("quarkusPlatformVersion", quarkusVersion);
         props.setProperty("quarkusPluginVersion", quarkusVersion);
         try (OutputStream os = new FileOutputStream(projectProps)) {
-            props.store(os, "Quarkus Gradle TS");
+            props.store(os, "Quarkus Gradle TS baseline");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
